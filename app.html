@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Control de Campo v2.5 — Análisis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Calibri,'Segoe UI',Arial,sans-serif;background:#d6dce4;min-height:100vh;padding:10px;overflow-x:auto}
+input[type=number]{-moz-appearance:textfield;font-family:inherit}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+select,input{font-family:inherit}
+td{vertical-align:middle}
+</style>
+</head>
+<body>
+
+<!-- PANTALLA DE CONTRASEÑA -->
+<div id="passwordScreen" style="position:fixed;inset:0;background:linear-gradient(135deg,#0d3b2e,#1a6b5a);z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Calibri,'Segoe UI',sans-serif">
+  <div style="text-align:center;padding:40px;max-width:400px;width:100%">
+    <div style="font-size:50px;margin-bottom:16px">🔐</div>
+    <h1 style="font-size:24px;color:#fff;margin-bottom:8px">Control de Campo</h1>
+    <p style="color:rgba(255,255,255,.6);font-size:14px;margin-bottom:28px">Introduce tu contraseña de acceso</p>
+    <input type="password" id="pwdInput" placeholder="Contraseña" style="width:100%;padding:14px 18px;border-radius:8px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#fff;font-size:16px;text-align:center;outline:none;margin-bottom:12px;font-family:Calibri,'Segoe UI',sans-serif" onkeydown="if(event.key==='Enter')checkPwd()">
+    <div id="pwdError" style="color:#c5d9a0;font-size:13px;margin-bottom:12px;display:none">Contraseña incorrecta</div>
+    <button onclick="checkPwd()" style="width:100%;padding:14px;background:#c5d9a0;color:#0d3b2e;border:none;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;font-family:Calibri,'Segoe UI',sans-serif">Entrar</button>
+    <p style="color:rgba(255,255,255,.35);font-size:11px;margin-top:20px">🔒 Acceso exclusivo para suscriptores</p>
+    <p style="color:rgba(255,255,255,.5);font-size:13px;margin-top:16px">¿No tienes contraseña? <a href="index.html" style="color:#c5d9a0;text-decoration:none;font-weight:700">Suscríbete por 5 €/mes</a></p>
+  </div>
+</div>
+
+<script>
+(function(){
+  var PASSWORD = 'jgs2026';
+  if(sessionStorage.getItem('jgs_campo_ok') === 'granted'){
+    document.addEventListener('DOMContentLoaded', function(){
+      document.getElementById('passwordScreen').style.display = 'none';
+    });
+  }
+})();
+
+function checkPwd(){
+  var PASSWORD = 'jgs2026';
+  var input = document.getElementById('pwdInput').value;
+  if(input === PASSWORD){
+    sessionStorage.setItem('jgs_campo_ok', 'granted');
+    document.getElementById('passwordScreen').style.display = 'none';
+  } else {
+    document.getElementById('pwdError').style.display = 'block';
+    document.getElementById('pwdInput').value = '';
+    document.getElementById('pwdInput').focus();
+  }
+}
+</script>
+
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useMemo}=React;
+const SE={0:0,1:120,2:240,3:360,4:480,5:600,6:720,7:840,8:960,9:1080,10:1200};
+const SA={0:0,1:90,2:180,3:270,4:360,5:450,6:540,7:630,8:720,9:810,10:900};
+const f2=v=>(v==null||isNaN(v))?"—":Number(v).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+const f4=v=>(v==null||isNaN(v))?"—":Number(v).toLocaleString("es-ES",{minimumFractionDigits:4,maximumFractionDigits:4});
+const fp=v=>(v==null||isNaN(v))?"—":(Number(v)*100).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+const fi=v=>(v==null||isNaN(v))?"—":Math.round(Number(v)).toLocaleString("es-ES");
+
+/* Donut: filled=color, unfilled=same color at 20% opacity */
+function Donut({pct,label,color,size=150}){
+  const r=46,sw=16,circ=2*Math.PI*r;
+  const absPct=Math.min(Math.abs(pct),1);
+  const dispPct=(pct*100).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+  return(
+    <div style={{textAlign:"center",flex:"1 1 0",minWidth:130}}>
+      <svg width={size} height={size} viewBox="0 0 120 120">
+        <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth={sw} opacity="0.18"/>
+        <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth={sw}
+          strokeDasharray={`${absPct*circ} ${circ}`}
+          transform="rotate(-90 60 60)" strokeLinecap="butt"/>
+        <text x="60" y="56" textAnchor="middle" fontSize="17" fontWeight="700" fill="#333" fontFamily="Calibri,sans-serif">{dispPct}</text>
+        <rect x="30" y="67" width="60" height="18" rx="9" ry="9" fill="#f0f0f0" stroke="#aaa" strokeWidth="0.8"/>
+        <text x="60" y="80" textAnchor="middle" fontSize="9" fontWeight="700" fill="#444" fontFamily="Calibri,sans-serif">{label}</text>
+      </svg>
+    </div>
+  );
+}
+
+/* Horizontal bar gauge with colored segments and triangle needle */
+function HBar({value,maxVal,segments,label}){
+  const pct=Math.min(Math.max(value/maxVal,0),1);
+  return(
+    <div style={{flex:"1 1 0",minWidth:160,padding:"0 6px",textAlign:"center"}}>
+      <div style={{position:"relative",marginTop:10}}>
+        {/* Triangle needle */}
+        <div style={{position:"absolute",left:`${pct*100}%`,top:-8,transform:"translateX(-50%)",width:0,height:0,
+          borderLeft:"6px solid transparent",borderRight:"6px solid transparent",borderTop:"8px solid #333",zIndex:2}}></div>
+        {/* Bar */}
+        <div style={{display:"flex",height:14,borderRadius:2,overflow:"hidden",border:"1px solid #999"}}>
+          {segments.map((s,i)=><div key={i} style={{flex:s.w,background:s.c}}></div>)}
+        </div>
+        <div style={{display:"flex",justifyContent:"space-between",fontSize:8,color:"#777",marginTop:1}}>
+          <span>0%</span><span>{Math.round(maxVal*100)}%</span>
+        </div>
+      </div>
+      <div style={{fontSize:11,fontWeight:700,color:"#444",marginTop:2,border:"1px solid #aaa",borderRadius:11,padding:"2px 12px",display:"inline-block",background:label.includes("Margen")?"#e8c4c4":"#f0f0f0"}}>{label}</div>
+    </div>
+  );
+}
+
+/* Semicircle gauge (speedometer) left-to-right, custom segments [greenEnd, yellowEnd] as fractions */
+function Gauge({value,maxVal,label,size=170,seg=[0.64,0.72]}){
+  const norm=Math.min(Math.max(value/maxVal,0),1);
+  const needleAngle=180+norm*180;
+  const nRad=needleAngle*Math.PI/180;
+  const cx=60,cy=58,R=44,nLen=40;
+  const nx=cx+nLen*Math.cos(nRad),ny=cy+nLen*Math.sin(nRad);
+  const disp=value.toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2});
+  function arc(r,startDeg,endDeg){
+    const s=startDeg*Math.PI/180,e=endDeg*Math.PI/180;
+    const x1=cx+r*Math.cos(s),y1=cy+r*Math.sin(s);
+    const x2=cx+r*Math.cos(e),y2=cy+r*Math.sin(e);
+    const lg=(endDeg-startDeg)>180?1:0;
+    return`M${x1} ${y1} A${r} ${r} 0 ${lg} 1 ${x2} ${y2}`;
+  }
+  const a1=180+seg[0]*180, a2=180+seg[1]*180;
+  return(
+    <div style={{textAlign:"center",width:size}}>
+      <svg width={size} height={size*0.52} viewBox="0 0 120 62">
+        <path d={arc(R,180,a1)} fill="none" stroke="#33aa55" strokeWidth="11" strokeLinecap="butt"/>
+        <path d={arc(R,a1,a2)} fill="none" stroke="#ddcc00" strokeWidth="11" strokeLinecap="butt"/>
+        <path d={arc(R,a2,360)} fill="none" stroke="#cc3333" strokeWidth="11" strokeLinecap="butt"/>
+        <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#333" strokeWidth="2.5" strokeLinecap="round"/>
+        <circle cx={cx} cy={cy} r="3.5" fill="#333"/>
+      </svg>
+      <div style={{marginTop:-4,lineHeight:"1.3"}}>
+        <div style={{fontSize:10,fontWeight:700,color:"#333"}}>{disp}</div>
+        <div style={{fontSize:9,fontWeight:700,color:"#444",border:"1px solid #aaa",borderRadius:9,padding:"1px 8px",display:"inline-block",background:"#f0f0f0",marginTop:1}}>{label}</div>
+      </div>
+    </div>
+  );
+}
+
+/* Simple uncontrolled number input: accepts commas, never blocks typing */
+const _inpS={width:"100%",height:"100%",background:"transparent",border:"none",fontWeight:700,fontSize:11,textAlign:"center",padding:"3px 2px",outline:"none",fontFamily:"inherit"};
+function NumIn({val,set,ta="center",fw=700,bg,st}){
+  const parse=s=>{const v=parseFloat(String(s).replace(",","."));return isNaN(v)?0:v};
+  return <input type="text" inputMode="decimal"
+    defaultValue={String(val).replace(".",",")}
+    onChange={e=>{const v=parse(e.target.value);set(v)}}
+    onBlur={e=>{const v=parse(e.target.value);set(v);e.target.value=String(v).replace(".",",")}}
+    style={{..._inpS,...(st||{}),textAlign:ta,fontWeight:fw,background:bg||"transparent"}}/>;
+}
+
+// === SISTEMA DE VERSIONES NORMATIVA ===
+const NORM_KEYS_CC=["irpf","sst","cce","dep","fpp","fog","citPct","cimsPct"];
+var ccNormHist=[];
+try{const _h=localStorage.getItem("cc26_norm_hist");if(_h)ccNormHist=JSON.parse(_h)}catch(e){}
+function ccNormSnap(vals){
+  const snap={fecha:new Date().toLocaleString("es-ES"),vals:{...vals}};
+  if(ccNormHist.length>0){
+    const last=ccNormHist[ccNormHist.length-1];
+    let same=true;
+    for(const k of NORM_KEYS_CC){if(last.vals[k]!==snap.vals[k]){same=false;break}}
+    if(same)return;
+  }
+  ccNormHist.push(snap);
+  if(ccNormHist.length>50)ccNormHist=ccNormHist.slice(-50);
+  try{localStorage.setItem("cc26_norm_hist",JSON.stringify(ccNormHist))}catch(e){}
+}
+
+function App(){
+  const [pf,setPf]=useState(0.11);const [nt,setNt]=useState(25);
+  const [ne,setNe]=useState(1);const [na,setNa]=useState(1);
+  const [seRate,setSeRate]=useState(120);const [saRate,setSaRate]=useState(90);
+  const [ct,setCt]=useState(4);const [kc,setKc]=useState(205);
+  const [tp,setTp]=useState(5);const [ge,setGe]=useState(10);
+  const [pc,setPc]=useState(15);const [bc,setBc]=useState(1);
+  const [jo,setJo]=useState(20);const [smi,setSmi]=useState(60);
+  const [hd,setHd]=useState(7);const [bh,setBh]=useState(8.32);
+  const [irpf,setIrpf]=useState(2);const [sst,setSst]=useState(6.46);
+  const [cce,setCce]=useState(21.30);const [dep,setDep]=useState(6.70);
+  const [fpp,setFpp]=useState(0.15);const [fog,setFog]=useState(0.10);
+  const [citPct,setCitPct]=useState(1.55);const [cimsPct,setCimsPct]=useState(1.20);
+  const [hj]=useState(6.66);
+  const [normOpen,setNormOpen]=useState(false);
+  const [normUnlocked,setNormUnlocked]=useState(false);
+  const NORM_PWD='admin2025';
+  const openNorm=()=>{
+    if(normOpen){setNormOpen(false);return}
+    if(normUnlocked){setNormOpen(true);return}
+    const pwd=prompt('Introduce la contraseña de administrador:');
+    if(pwd===NORM_PWD){setNormUnlocked(true);setNormOpen(true)}
+    else if(pwd!==null){alert('Contraseña incorrecta')}
+  };
+
+  // Snapshot inicial
+  React.useEffect(()=>{
+    if(ccNormHist.length===0) ccNormSnap({irpf,sst,cce,dep,fpp,fog,citPct,cimsPct});
+  },[]);
+
+  // Guardar snapshot al cambiar normativa
+  const snapNorm=()=>ccNormSnap({irpf,sst,cce,dep,fpp,fog,citPct,cimsPct});
+  const restoreNorm=(idx)=>{
+    const s=ccNormHist[idx];if(!s)return;
+    setIrpf(s.vals.irpf);setSst(s.vals.sst);setCce(s.vals.cce);
+    setDep(s.vals.dep);setFpp(s.vals.fpp);setFog(s.vals.fog);
+    setCitPct(s.vals.citPct);setCimsPct(s.vals.cimsPct);
+  };
+
+  const r=useMemo(()=>{
+    const totalCajas=nt*ct,totalKilos=totalCajas*kc,factura=totalKilos*pf;
+    const sEnc=ne*seRate,sAux=na*saRate,mediaCajas=nt>0?totalCajas/nt:0;
+    const sueldoTrab=mediaCajas*pc,sueldos=(nt*sueldoTrab)+sEnc+sAux;
+    const transpT=(nt+ne+na)*tp;
+    const sueldosYT=(sueldoTrab*nt)+sEnc+sAux+transpT,mediaKilos=totalCajas>0?totalKilos/totalCajas:0;
+    const basesCC=bh*hd*jo,personas=nt+ne+na,totalDev=personas>0?sueldosYT/personas:0;
+    const _irpf=irpf/100,_sst=sst/100,_cce=cce/100,_dep=dep/100,_fpp=fpp/100,_fog=fog/100,_cit=citPct/100,_cims=cimsPct/100;
+    const cuotaIT=basesCC*_cit,cuotaIMS=basesCC*_cims;
+    const descIRPF=(totalDev*jo)*_irpf,segSocT=basesCC*_sst;
+    const bd=jo>0?basesCC/jo:0;
+    const red21=bd>0?0.0736*(1+((bd)-42.9)/bd*2.52*0.0615/0.0736):0;
+    const red23=red21+(0.081-red21)/5;
+    let contCom;
+    if(jo>0&&((_cce-red23-0.005)*basesCC/jo<6.03)){contCom=(6.03*jo)+(0.005*basesCC)}else{contCom=(_cce-red23)*basesCC}
+    const desEmp=basesCC*_dep,formEmp=basesCC*_fpp,fogEmp=basesCC*_fog;
+    const ssEmpresa=cuotaIT+cuotaIMS+contCom+desEmp+formEmp+fogEmp;
+    const pctBruto=(jo>0&&basesCC>0)?(ssEmpresa/jo)/(basesCC/jo):0;
+    const ssss=sueldosYT*pctBruto,pctSs=sueldosYT>0?ssss/sueldosYT:0;
+    const gastosEttC=factura*(ge/100),totalGastos=gastosEttC+ssss+sueldosYT;
+    const costeKilo=totalKilos>0?totalGastos/totalKilos:0;
+    const diff=factura-totalGastos,beneficios=diff>0?diff:0,perdidas=diff<0?diff:0;
+    const margen=factura>0?diff/factura:0,equilibrio=pf>=costeKilo?"Positivo":"Negativo";
+    const precioMin=Math.ceil((costeKilo*1.03)*1000)/1000;
+    const costeCampo=Math.ceil(costeKilo*10000)/10000,factCaja=pf*kc;
+    const totalTC1=ssEmpresa+segSocT,liquido=(totalDev*jo)-descIRPF-segSocT;
+    const liqHora=(jo>0&&hd>0)?(liquido/jo)/hd:0,netBruto=bc-(bc*0.0855);
+    const pctSueldos=factura>0?sueldos/factura:0;
+    const pctTransp=factura>0?transpT/factura:0;
+    const costeIdx=totalKilos>0?totalGastos/totalKilos:0;
+    return{totalCajas,totalKilos,factura,sEnc,sAux,mediaCajas,sueldoTrab,sueldos,transpT,sueldosYT,mediaKilos,basesCC,totalDev,cuotaIT,cuotaIMS,descIRPF,segSocT,red21,red23,contCom,desEmp,formEmp,fogEmp,ssEmpresa,pctBruto,ssss,pctSs,gastosEttC,totalGastos,costeKilo,diff,beneficios,perdidas,margen,equilibrio,precioMin,costeCampo,factCaja,totalTC1,liquido,liqHora,netBruto,pctSueldos,pctTransp,costeIdx};
+  },[pf,nt,ne,na,ct,kc,tp,ge,pc,bc,jo,smi,hd,bh,irpf,sst,cce,dep,fpp,fog,citPct,cimsPct,seRate,saRate]);
+
+  const HDR="#1a6b5a",DATA="#c5d9a0",BG="#d6dce4",GRN="#00b050",RED="#ff0000",WHT="#fff",BLK="#000",BRD="#8eb4e2";
+  const hdr={background:HDR,color:WHT,fontWeight:700,fontSize:11,textAlign:"center",padding:"3px 4px",border:"1px solid "+BRD,whiteSpace:"nowrap",overflow:"hidden"};
+  const dat={background:DATA,color:BLK,fontWeight:700,fontSize:11,textAlign:"center",padding:"3px 4px",border:"1px solid "+BRD};
+  const emp={background:BG,border:"1px solid transparent",padding:"3px 4px"};
+  const lbl={background:BG,color:BLK,fontWeight:700,fontSize:11,textAlign:"right",padding:"3px 6px",borderBottom:"1px dashed #aab"};
+  const vl={background:BG,color:BLK,fontSize:11,textAlign:"right",padding:"3px 6px",borderBottom:"1px dashed #aab"};
+  const inpS={width:"100%",height:"100%",background:"transparent",border:"none",fontWeight:700,fontSize:11,textAlign:"center",padding:"3px 2px",outline:"none",fontFamily:"inherit"};
+  const yel={background:"#ffffcc",padding:0,border:"1px solid "+BRD};
+
+  const I=({v,set})=>(<td style={{...dat,...yel}}><NumIn val={v} set={set}/></td>);
+  const Sl=({v,set,opts})=>(<td style={{...dat,...yel}}><select value={v} onChange={e=>set(parseFloat(String(e.target.value).replace(",","."))||0)} style={{...inpS,cursor:"pointer"}}>{Object.keys(opts).map(k=><option key={k} value={k}>{k}</option>)}</select></td>);
+
+  // Bar segments colors
+  const barSueldos=[{w:5,c:"#f0b030"},{w:3,c:"#33aa55"},{w:2,c:"#cc3333"}];
+  const barSS=[{w:3,c:"#33aa55"},{w:1,c:"#f0b030"},{w:2,c:"#cc3333"}];
+  const barTransp=[{w:3,c:"#33aa55"},{w:1,c:"#f0b030"},{w:2,c:"#cc3333"}];
+  const barGast=[{w:3,c:"#33aa55"},{w:1,c:"#f0b030"},{w:2,c:"#cc3333"}];
+  const barMargen=[{w:2,c:"#cc3333"},{w:3,c:"#33aa55"},{w:1,c:"#f0b030"},{w:2,c:"#cc3333"}];
+
+  return(
+    <div style={{maxWidth:1200,margin:"0 auto",padding:"0 10px"}}>
+      <div style={{textAlign:"center",padding:"6px 0",fontSize:10,color:"#666",letterSpacing:1,position:"relative"}}>
+        <span style={{position:"absolute",left:0}}>
+          <button onClick={()=>openNorm()} style={{fontSize:11,padding:"3px 12px",borderRadius:6,border:"1px solid #2060a0",background:normOpen?"#2060a0":"#fff",color:normOpen?"#fff":"#2060a0",cursor:"pointer",fontWeight:700}}>{normOpen?"Cerrar":"Normativa %"}</button>
+        </span>
+        CONTROL DE CAMPO v2.5 — ANÁLISIS &nbsp;|&nbsp; Celdas amarillas = editables
+      </div>
+
+      {/* PANEL NORMATIVA - Formulas editables con versionado */}
+      {normOpen && (()=>{
+        const lastDate=ccNormHist.length>0?ccNormHist[ccNormHist.length-1].fecha:"sin datos";
+        const FI=({k,val,setVal,tpl})=>{
+          const v=String(val).replace(".",",");
+          const txt=tpl.replace("{v}",v);
+          return <input type="text" defaultValue={txt} key={txt}
+            onFocus={e=>e.target.select()}
+            onBlur={e=>{
+              const m=e.target.value.match(/([\d]+[,.]?[\d]*)\s*%/);
+              if(m){const nv=parseFloat(m[1].replace(",","."))||0;setVal(nv);setTimeout(snapNorm,50)}
+            }}
+            style={{width:"100%",boxSizing:"border-box",fontSize:9,padding:"2px 3px",border:"1px solid #8eb4e2",borderRadius:2,background:"#ffffcc",fontFamily:"monospace"}}/>;
+        };
+        const FV=({k,val,setVal,tpl})=>{
+          const v=String(val).replace(".",",");
+          const txt=tpl.replace("{v}",v);
+          return <input type="text" defaultValue={txt} key={txt}
+            onFocus={e=>e.target.select()}
+            onBlur={e=>{
+              const m=e.target.value.match(/(-?[\d]+[,.]?[\d]*)/);
+              if(m){const nv=parseFloat(m[1].replace(",","."))||0;setVal(nv);setTimeout(snapNorm,50)}
+            }}
+            style={{width:"100%",boxSizing:"border-box",fontSize:9,padding:"2px 3px",border:"1px solid #8eb4e2",borderRadius:2,background:"#ffffcc",fontFamily:"monospace"}}/>;
+        };
+        const pc2='font-size:9px;text-align:left;padding:2px';
+        const ts={fontSize:11,borderCollapse:"collapse",width:"100%"};
+        const th1={background:"#d6e4f0",textAlign:"left",padding:"4px 6px",fontWeight:700,fontSize:11};
+        const td1={textAlign:"left",padding:"3px 6px",fontSize:11};
+        const td2={fontSize:9,textAlign:"left",padding:2};
+        const tda={background:"#f5f7fa"};
+        return(
+          <div style={{background:"#eef2f8",border:"2px solid #8eb4e2",borderRadius:8,padding:10,marginBottom:8}}>
+            <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",marginBottom:8,gap:6}}>
+              <div style={{fontWeight:700,fontSize:13,color:"#2060a0"}}>NOMINA - Formulas editables</div>
+              <div style={{fontSize:11,color:"#2060a0"}}><b>Última actualización:</b> {lastDate}</div>
+              <div style={{fontSize:11}}>
+                {ccNormHist.length>1?(
+                  <select onChange={e=>{if(e.target.value!=="")restoreNorm(Number(e.target.value))}} style={{fontSize:10,padding:"2px 4px",border:"1px solid #2060a0",borderRadius:4}}>
+                    <option value="">Restaurar versión anterior...</option>
+                    {ccNormHist.slice(0,-1).reverse().map((_,i)=>{const idx=ccNormHist.length-2-i;return <option key={idx} value={idx}>{ccNormHist[idx].fecha}</option>})}
+                  </select>
+                ):<span style={{color:"#888",fontSize:10}}>(sin versiones anteriores)</span>}
+              </div>
+            </div>
+
+            <table style={ts}>
+            <tbody>
+              <tr style={{background:"#d6e4f0"}}><th style={th1}>Concepto</th><th style={{...th1,width:"12%"}}>Valor</th><th style={{...th1,width:"48%"}}>FORMULA (editar %)</th></tr>
+
+              <tr><td style={td1}>BASES CC Y AT</td><td style={{textAlign:"center"}}>{f2(r.basesCC)} €</td>
+              <td style={{...td2,fontFamily:"monospace",color:"#888",fontSize:9}}>basesCC = bh * hd * jo = {f2(bh)}*{hd}*{jo}</td></tr>
+
+              <tr style={{background:"#fce4d6"}}><td colSpan={3} style={{fontWeight:700,fontSize:11,padding:"4px 6px"}}>COTIZACIONES</td></tr>
+
+              <tr><td style={td1}>CUOTA IT</td><td style={{textAlign:"center"}}>{f2(r.cuotaIT)} €</td>
+              <td style={td2}><FI val={citPct} setVal={setCitPct} tpl="=RED({v}%*basesCC;2)"/></td></tr>
+
+              <tr style={tda}><td style={td1}>CUOTA IMS</td><td style={{textAlign:"center"}}>{f2(r.cuotaIMS)} €</td>
+              <td style={td2}><FI val={cimsPct} setVal={setCimsPct} tpl="=RED({v}%*basesCC;2)"/></td></tr>
+
+              <tr><td style={td1}>DESCUENTO I.RPF</td><td style={{textAlign:"center"}}>{f2(r.descIRPF)} €</td>
+              <td style={td2}><FI val={irpf} setVal={setIrpf} tpl="=(totalDev*jo)*{v}%"/></td></tr>
+
+              <tr style={tda}><td style={td1}>SEG SOC TRABAJADOR</td><td style={{textAlign:"center"}}>{f2(r.segSocT)} €</td>
+              <td style={td2}><FI val={sst} setVal={setSst} tpl="=basesCC*{v}%"/></td></tr>
+
+              <tr><td style={td1}>CONT. COM. EMPRESA</td><td style={{textAlign:"center"}}>{f2(r.contCom)} €</td>
+              <td style={td2}><FI val={cce} setVal={setCce} tpl="=SI(({v}%-red23-0,005)*basesCC/jo<6,03; 6,03*jo+0,005*basesCC; {v}%*basesCC)"/></td></tr>
+
+              <tr style={tda}><td style={td1}>DESEMPLEO EMPRESA</td><td style={{textAlign:"center"}}>{f2(r.desEmp)} €</td>
+              <td style={td2}><FI val={dep} setVal={setDep} tpl="=basesCC*{v}%"/></td></tr>
+
+              <tr><td style={td1}>FORMACION PROF. EMP.</td><td style={{textAlign:"center"}}>{f2(r.formEmp)} €</td>
+              <td style={td2}><FI val={fpp} setVal={setFpp} tpl="=basesCC*{v}%"/></td></tr>
+
+              <tr style={tda}><td style={td1}>FOGASA EMPRESA</td><td style={{textAlign:"center"}}>{f2(r.fogEmp)} €</td>
+              <td style={td2}><FI val={fog} setVal={setFog} tpl="=basesCC*{v}%"/></td></tr>
+
+              <tr style={{background:"#fce4d6"}}><td style={{fontWeight:700,fontSize:11,padding:"4px 6px"}}>SEG SOCIAL EMPRESA</td>
+              <td style={{textAlign:"center",fontWeight:700}}>{f2(r.ssEmpresa)} €</td>
+              <td style={{fontSize:9,fontFamily:"monospace",color:"#888"}}>IT+IMS+contCom+desEmp+form+fog</td></tr>
+            </tbody>
+            </table>
+          </div>
+        );
+      })()}
+
+      {/* ROWS 1-3 */}
+      <table style={{borderCollapse:"collapse",width:"100%",tableLayout:"fixed",marginBottom:1}}>
+        <colgroup><col span="12" style={{width:"7.6%"}}/><col style={{width:"5.8%"}}/></colgroup>
+        <tbody>
+          <tr style={{height:30}}>
+            <td style={{...emp,fontSize:3,color:"transparent"}}>.</td>
+            <td style={emp}></td>
+            <td style={{...dat,fontWeight:700,fontSize:13}}>{f4(r.precioMin)} €</td>
+            <td style={emp}></td>
+            <td style={{...dat,...yel,fontSize:10}}><NumIn val={seRate} set={setSeRate} st={{fontSize:10}}/></td>
+            <td style={{...dat,...yel,fontSize:10}}><NumIn val={saRate} set={setSaRate} st={{fontSize:10}}/></td>
+            <td style={{...dat,...yel,fontSize:11}}><NumIn val={ct} set={setCt} st={{fontSize:11}}/></td>
+            <td style={{...dat,...yel,fontSize:11}}><NumIn val={kc} set={setKc} st={{fontSize:11}}/></td>
+            <td style={{...dat,fontSize:9}}>{fp(tp/(pf*ct*kc))}</td>
+            <td style={emp}></td>
+            <td style={{...dat,fontSize:9}}>{fp(pc/(pf*kc))}</td>
+            <td style={emp}></td>
+            <td style={emp}></td>
+          </tr>
+          <tr style={{height:26}}>
+            <td style={emp}></td><td style={hdr}>Coste Campo</td><td style={hdr}>Precio factura</td>
+            <td style={hdr}>Nº Trabj.</td><td style={hdr}>Nº Encarg.</td><td style={hdr}>Nº Auxiliar</td>
+            <td style={hdr}>Total Cajas</td><td style={hdr}>Kilos</td><td style={hdr}>Transporte</td>
+            <td style={hdr}>gastos Ett</td><td style={hdr}>Precio Caja</td>
+            <td style={{...hdr,background:r.sueldoTrab<smi?HDR:HDR}}>Precio Caja</td>
+            <td style={hdr}>Bruto Caja</td>
+          </tr>
+          <tr style={{height:26}}>
+            <td style={emp}></td>
+            <td style={{...dat,color:r.costeCampo>pf?RED:DATA}}>{f4(r.costeCampo)} €</td>
+            <td style={{...dat,...yel,background:pf<r.costeKilo?RED:GRN}}><NumIn val={pf} set={setPf} st={{color:pf<r.costeKilo?"#fff":"#000"}}/></td>
+            <I v={nt} set={setNt}/><I v={ne} set={setNe}/><I v={na} set={setNa}/>
+            <td style={dat}>{fi(r.totalCajas)}</td><td style={dat}>{fi(r.totalKilos)}</td>
+            <I v={tp} set={setTp} s="0.5"/><I v={ge} set={setGe} s="0.01"/>
+            <td style={{...dat,...yel,background:(r.mediaCajas>0&&pc<smi/r.mediaCajas)?RED:"#ffffcc"}}><NumIn val={pc} set={setPc} st={{color:(r.mediaCajas>0&&pc<smi/r.mediaCajas)?"#fff":"#000"}}/></td>
+            {(()=>{const minPC=r.mediaCajas>0?Math.ceil(smi/r.mediaCajas*10)/10:0;const show=pc<=minPC;const cond=r.sueldoTrab<smi;return <td style={{...dat,background:cond?"#ffff00":DATA,color:show?(cond?RED:BLK):DATA,fontWeight:700}}>{show?f2(minPC)+" €":""}</td>})()}
+            <I v={bc} set={setBc} s="0.01"/>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* ROWS 4-5 */}
+      <table style={{borderCollapse:"collapse",width:"100%",tableLayout:"fixed",marginBottom:1}}>
+        <colgroup><col span="12" style={{width:"7.6%"}}/><col style={{width:"5.8%"}}/></colgroup>
+        <tbody>
+          <tr style={{height:26}}>
+            <td style={emp}></td><td style={emp}></td>
+            <td style={hdr}>Factura</td><td style={hdr}>Sueldo Trabajador</td><td style={hdr}>Sueldos</td>
+            <td style={hdr}>Transporte</td><td style={hdr}>Sueldos y Trasp.</td><td style={hdr}>Sueldo Encarg.</td>
+            <td style={hdr}>Sueldo Aux</td><td style={hdr}>Media Kilos</td><td style={hdr}>Media Cajas</td>
+            <td style={emp}></td><td style={hdr}>Net</td>
+          </tr>
+          <tr style={{height:26}}>
+            <td style={emp}></td><td style={emp}></td>
+            <td style={dat}>{f2(r.factura)} €</td><td style={{...dat,background:r.sueldoTrab<smi?RED:DATA,color:r.sueldoTrab<smi?WHT:BLK}}>{f2(r.sueldoTrab)} €</td>
+            <td style={dat}>{f2(r.sueldos)} €</td><td style={dat}>{f2(r.transpT)} €</td>
+            <td style={dat}>{f2(r.sueldosYT)} €</td><td style={dat}>{f2(r.sEnc)} €</td>
+            <td style={dat}>{f2(r.sAux)} €</td><td style={dat}>{f2(r.mediaKilos)}</td>
+            <td style={dat}>{r.mediaCajas.toFixed(2)}</td><td style={emp}></td>
+            <td style={{...dat,background:pf<r.costeKilo?RED:GRN,color:pf<r.costeKilo?WHT:BLK}}>{f4(r.netBruto)} €</td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* ROWS 6-7 */}
+      <table style={{borderCollapse:"collapse",width:"100%",tableLayout:"fixed",marginBottom:6}}>
+        <colgroup><col span="12" style={{width:"7.6%"}}/><col style={{width:"5.8%"}}/></colgroup>
+        <tbody>
+          <tr style={{height:28}}>
+            <td style={emp}></td><td style={emp}></td>
+            <td style={hdr}>SS.SS</td><td style={hdr}>% Ss.Ss.</td><td style={hdr}>Gastos Ett</td>
+            <td style={hdr}>Total Gastos</td><td style={hdr}>Coste Kilo</td><td style={hdr}>Beneficios</td>
+            <td style={hdr}>Perdidas</td><td style={hdr}>Margen Brut.</td><td style={hdr}>Analisis Equilibrio</td>
+            <td style={emp}></td><td style={emp}></td>
+          </tr>
+          <tr style={{height:26}}>
+            <td style={emp}></td><td style={emp}></td>
+            <td style={dat}>{f2(r.ssss)} €</td><td style={dat}>{fp(r.pctSs)}</td>
+            <td style={dat}>{f2(r.gastosEttC)} €</td><td style={dat}>{f2(r.totalGastos)} €</td>
+            <td style={dat}>{f4(r.costeKilo)} €</td>
+            <td style={dat}>{r.beneficios>0?f2(r.beneficios)+" €":"0"}</td>
+            <td style={{...dat,background:r.perdidas<0?RED:DATA,color:r.perdidas<0?WHT:BLK}}>{r.perdidas<0?f2(r.perdidas)+" €":"0"}</td>
+            <td style={{...dat,background:r.margen<0?RED:DATA,color:r.margen<0?WHT:BLK}}>{fp(r.margen)}</td>
+            <td style={{...dat,background:r.equilibrio==="Negativo"?RED:DATA,color:r.equilibrio==="Negativo"?WHT:"#006600",fontWeight:700,fontSize:12}}>{r.equilibrio}</td>
+            <td style={emp}></td><td style={emp}></td>
+          </tr>
+        </tbody>
+      </table>
+
+      {/* NÓMINA ROWS 9-17 with GAUGES on sides */}
+      <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:0}}>
+        {/* LEFT GAUGE: Coste Sueldos */}
+        <div style={{flexShrink:0}}>
+          <Gauge value={r.pctSueldos*100} maxVal={100} label="Coste Sueldos" size={160} seg={[0.67,0.72]}/>
+        </div>
+
+        {/* NOMINA TABLE */}
+        <table style={{borderCollapse:"collapse",flex:1,tableLayout:"fixed"}}>
+        <colgroup>
+          <col style={{width:"13%"}}/><col style={{width:"11%"}}/><col style={{width:"8%"}}/>
+          <col style={{width:"22%"}}/><col style={{width:"2%"}}/>
+          <col style={{width:"11%"}}/><col style={{width:"14%"}}/>
+        </colgroup>
+        <tbody>
+          <tr style={{height:26}}>
+            <td style={lbl}>JORNADAS</td>
+            <td style={yel}><NumIn val={jo} set={setJo} ta="right"/></td>
+            <td style={emp}></td>
+            <td style={{...emp,textAlign:"center",fontSize:10}}>Salario Mínimo Interprofesional</td><td style={emp}></td>
+            <td style={yel}><NumIn val={smi} set={setSmi}/></td>
+            <td style={{...vl,textAlign:"center"}}>{hj} Horas</td>
+          </tr>
+          <tr style={{height:26}}><td style={lbl}>TOTAL DEVENGADO</td><td style={vl}>{f2(r.totalDev)} €</td><td style={{...lbl,textAlign:"center"}}>Bruto</td><td style={{...lbl,textAlign:"center"}}>REDUCCION 2021</td><td style={emp}></td><td style={vl}>{fp(r.red21)}</td><td style={{...vl,textAlign:"center",fontSize:10}}>REDUCCION 2021</td></tr>
+          <tr style={{height:26}}><td style={lbl}>HORAS DIARIAS</td><td style={yel}><NumIn val={hd} set={setHd} ta="right"/></td><td style={yel}><NumIn val={bh} set={setBh}/></td><td style={{...lbl,textAlign:"center"}}>REDUCCION 2023</td><td style={emp}></td><td style={vl}>{fp(r.red23)}</td><td style={{...vl,textAlign:"center",fontSize:10}}>REDUCCION 2023</td></tr>
+          <tr style={{height:26}}><td style={lbl}>BASES CC Y AT</td><td style={vl}>{f2(r.basesCC)} €</td><td style={emp}></td><td style={{...lbl,textAlign:"center"}}>DESEMPLEO EMPRESA</td><td style={emp}></td><td style={vl}>{f2(r.desEmp)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{dep}</td></tr>
+          <tr style={{height:26}}><td style={lbl}>CUOTA IT</td><td style={vl}>{f2(r.cuotaIT)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{citPct}</td><td style={{...lbl,textAlign:"center"}}>FORMACION PROF. EMPRESA</td><td style={emp}></td><td style={vl}>{f2(r.formEmp)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{fpp}</td></tr>
+          <tr style={{height:26}}><td style={lbl}>CUOTA IMS</td><td style={vl}>{f2(r.cuotaIMS)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{cimsPct}</td><td style={{...lbl,textAlign:"center"}}>FOGASA EMPRESA</td><td style={emp}></td><td style={vl}>{f2(r.fogEmp)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{fog}</td></tr>
+          <tr style={{height:26}}><td style={lbl}>DESCUENTO I.RPF</td><td style={vl}>{f2(r.descIRPF)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{irpf}</td><td style={{...lbl,textAlign:"center"}}>SEG SOCIAL EMPRESA</td><td style={emp}></td><td style={vl}>{f2(r.ssEmpresa)} €</td><td style={{...lbl,textAlign:"center",fontSize:13,fontWeight:700}}>TOTAL TC1</td></tr>
+          <tr style={{height:26}}><td style={lbl}>SEG SOC TRABAJ</td><td style={vl}>{f2(r.segSocT)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{sst}</td><td style={{...lbl,textAlign:"center"}}>% BRUTO BASE</td><td style={emp}></td><td style={vl}>{fp(r.pctBruto)}</td><td style={{...vl,textAlign:"center",fontSize:13,fontWeight:700}}>{f2(r.totalTC1)}</td></tr>
+          <tr style={{height:26}}><td style={lbl}>CONT. COM. EMPRESA</td><td style={vl}>{f2(r.contCom)} €</td><td style={{...vl,background:"#dce6f0",textAlign:"center",cursor:"pointer"}} title="Editar en Normativa %" onClick={()=>openNorm()}>{cce}</td><td style={{...lbl,textAlign:"center"}}>Liquido a Percibir</td><td style={emp}></td><td style={vl}>{f2(r.liquido)} €</td><td style={{...vl,textAlign:"left"}}>{f2(r.liqHora)} €</td></tr>
+        </tbody>
+        </table>
+
+        {/* RIGHT GAUGE: Coste */}
+        <div style={{flexShrink:0}}>
+          <Gauge value={Math.min(pf>0?(r.costeKilo/pf)*100:0,100)} maxVal={100} label="Coste Campo" size={160} seg={[0.97,0.99]}/>
+        </div>
+      </div>
+
+      {/* === ROW 18-24: FIVE DONUT CHARTS (matching Excel positions) === */}
+      <div style={{display:"flex",justifyContent:"center",alignItems:"flex-start",margin:"24px 0 4px",gap:0,background:BG}}>
+        <Donut pct={r.pctSueldos} label="Sueldos" color="#d48c00"/>
+        <Donut pct={r.pctSs} label="% Ss.Ss." color="#808080"/>
+        <Donut pct={r.pctTransp} label="Transporte" color="#4472c4"/>
+        <Donut pct={ge/100} label="Gast. Gen." color="#cc4444"/>
+        <Donut pct={r.margen} label="Margen Bruto" color={r.margen>=0?"#33aa55":"#cc3333"}/>
+      </div>
+
+      {/* === ROW 27-30: FIVE HORIZONTAL BAR GAUGES (matching Excel positions) === */}
+      <div style={{display:"flex",justifyContent:"center",alignItems:"flex-start",margin:"12px 0 16px",gap:0,background:BG}}>
+        <HBar value={r.pctSueldos} maxVal={1} label="Sueldos" segments={barSueldos}/>
+        <HBar value={r.pctSs} maxVal={0.30} label="Seg. Social" segments={barSS}/>
+        <HBar value={r.pctTransp} maxVal={0.20} label="Transporte" segments={barTransp}/>
+        <HBar value={ge/100} maxVal={0.20} label="Gast. Gen." segments={barGast}/>
+        <HBar value={r.margen} maxVal={0.30} label="Margen Bruto" segments={barMargen}/>
+      </div>
+
+      <div style={{textAlign:"center",padding:"4px 0 8px",fontSize:10,color:"#888"}}>Celdas amarillas = editables — todos los resultados y gráficos se recalculan automáticamente</div>
+    </div>
+  );
+}
+ReactDOM.render(React.createElement(App),document.getElementById("root"));
+</script>
+</body>
+</html>
